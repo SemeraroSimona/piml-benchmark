@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Which model can a building controller trust?</title>
+<meta name="description" content="Twelve physics-informed machine learning models, one protocol, forecasts from one hour to seven days. Applied Thermal Engineering (2026) 134279.">
+<meta property="og:title" content="Which model can a building controller trust?">
+<meta property="og:description" content="Twelve physics-informed machine learning models, one protocol, forecasts from one hour to seven days. Applied Thermal Engineering (2026).">
+<meta property="og:image" content="https://semerarosimona.github.io/piml-benchmark/graphical_abstract.png">
+<meta property="og:url" content="https://semerarosimona.github.io/piml-benchmark/">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* companion page of the article: read on a phone after the QR code or the LinkedIn link
+   colours as in the graphical abstract: PINODE red, best other model blue, other models grey */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#111820);--ink:light-dark(#1F2328,#E8ECEF);--mut:light-dark(#59606A,#A3ACB5);
+  --line:light-dark(#D5D8DD,#2D3640);--soft:light-dark(#F4F5F7,#18212A);--deep:#1B2B3A;
+  --pin:light-dark(#C0392B,#E8705F);--pin2:light-dark(#E39A90,#9E5148);--best:light-dark(#3A6FB0,#78A4DC);
+  --twin:light-dark(#8D99A8,#6F7B89);--grey:light-dark(#B4BAC2,#4C5662);
+  --cool:light-dark(#2F8FB8,#5CB6DA);--sun:#F2B33D;--wall:light-dark(#BCA98E,#7A6A56);--glass:light-dark(#CFE2F2,#3B5566)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+.top{background:var(--deep);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 2.2rem)}
+.top h1{font-weight:800;font-size:clamp(32px,5.6vw,54px);line-height:1.06;letter-spacing:-.02em;margin:0 0 10px}
+.top h1 span{display:block;font-weight:600;font-size:clamp(17px,2.3vw,23px);letter-spacing:0;margin-top:12px;color:#d3e1ec}
+.who{color:#d3e1ec;margin:14px 0 0;font-size:15px;max-width:none}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:20px}
+.btn{font:600 15px Figtree,sans-serif;min-height:44px;padding:0 18px;border-radius:22px;border:1.5px solid #fff;background:transparent;color:#fff;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.btn:hover{background:#ffffff1f}
+.btn:focus-visible,.seg button:focus-visible{outline:3px solid #ffd27a;outline-offset:2px}
+.scene{display:grid;gap:clamp(18px,3vw,40px);align-items:center}
+@media(min-width:860px){.scene{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}.scene.wide{grid-template-columns:minmax(0,1fr)}.wide .txt{columns:2;column-gap:44px}.wide .txt .tag,.wide .txt h2{column-span:all}.wide .txt p{break-inside:avoid}}
+.scene+.scene{margin-top:clamp(40px,6vw,72px)}
+h2{font-weight:800;font-size:clamp(26px,3.4vw,36px);line-height:1.08;letter-spacing:-.02em;margin:0 0 10px}
+p{margin:0 0 10px;max-width:62ch}
+.note{font-size:14px;color:var(--mut)}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:12px;background:var(--soft);color:var(--mut);margin-bottom:10px}
+.tag.real{background:color-mix(in srgb,var(--pin) 14%,transparent);color:var(--pin)}
+.pics{display:grid;gap:14px}
+@media(min-width:620px){.pics.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.card{background:var(--soft);border-radius:14px;padding:12px}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:Figtree,sans-serif;fill:var(--ink)}
+.seg{display:inline-flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.seg button{font:600 14px Figtree,sans-serif;min-height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.big{font-weight:800;font-size:clamp(44px,7vw,72px);line-height:1;color:var(--pin);font-variant-numeric:tabular-nums}
+.bigrow{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;margin:6px 0 12px}
+.bigrow small{font-size:16px;color:var(--mut);max-width:26ch;line-height:1.3}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mut);margin-top:10px}
+.key span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;background:var(--c);vertical-align:-1px}
+/* scene 3: model chips and protocol */
+.fam{display:grid;grid-template-columns:minmax(7.5em,auto) minmax(0,1fr);gap:8px 12px;align-items:center}
+.fam b{font-weight:600;font-size:14px;color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:14px;padding:3px 11px;border-radius:12px;background:var(--c);color:#1F2328;opacity:0;transform:translateY(8px);transition:opacity .45s,transform .45s}
+.chip.pin{font-weight:800;outline:2px solid var(--pin);outline-offset:1px}
+.on .chip{opacity:1;transform:none}
+.tl{display:grid;grid-template-columns:3fr 1fr;gap:4px;margin-top:16px;font-size:14px;font-weight:600;text-align:center}
+.tl div{padding:7px 4px;border-radius:9px}
+.tl .tr{background:light-dark(#CBD3DD,#33404D)}
+.tl .te{background:var(--ink);color:var(--bg)}
+.hz{position:relative;height:46px;margin:16px 4px 0}
+.hz i{position:absolute;left:0;top:15px;height:4px;width:0;background:var(--pin);border-radius:2px;transition:width 2.6s ease-out .6s}
+.on .hz i{width:100%}
+.hz u{position:absolute;top:26px;text-decoration:none;font-size:13px;color:var(--mut);white-space:nowrap;transform:translateX(-50%)}
+.hz u::after{content:"";position:absolute;left:50%;top:-13px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--ink)}
+.hz u:first-of-type{transform:none}.hz u:first-of-type::after{left:0;margin-left:0}
+.hz u:last-of-type{transform:translateX(-100%)}.hz u:last-of-type::after{left:auto;right:0;margin-left:0}
+/* scene 5: bars */
+.bars{display:grid;grid-template-columns:minmax(9em,auto) minmax(0,1fr) 4.2em;gap:7px 10px;align-items:center;font-size:14px}
+.bars h3{grid-column:1/-1;margin:10px 0 0;font-size:15px}
+.bars h3:first-child{margin-top:0}
+.bars .tr2{height:16px;position:relative}
+.bars .tr2 i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:4px;background:var(--c);transition:width 1.4s cubic-bezier(.2,.7,.2,1)}
+.on .bars .tr2 i{width:var(--w)}
+.bars em{font-style:normal;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.bars .lab{color:var(--ink)}
+.end{background:var(--deep);color:#fff}
+.end h2{font-size:clamp(28px,4.6vw,44px)}
+.end p{color:#d3e1ec}
+.cite{font-size:15px;color:#d3e1ec;max-width:80ch}
+@media(prefers-reduced-motion:reduce){.chip,.hz i,.bars .tr2 i{transition:none}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+  <h1>Which model can a building controller trust?<span>Twelve physics-informed machine learning models, one protocol, forecasts from one hour to seven days</span></h1>
+  <p class="who">Simona Semeraro, Francesca Vecchi, Roberto Stasi, Umberto Berardi · <i>Applied Thermal Engineering</i> (2026) 134279</p>
+  <div class="row">
+    <button class="btn" id="play" type="button" aria-pressed="false">Pause</button>
+    <a class="btn" href="https://doi.org/10.1016/j.applthermaleng.2026.134279">Read the article</a>
+  </div>
+</div></header>
+
+<main class="band"><div class="wrap">
+
+<section class="scene wide">
+  <div class="txt">
+    <span class="tag">Scene 1 · EnergyPlus simulation, 1–7 September</span>
+    <h2>A light building that reacts fast to the sun</h2>
+    <p>The test building is BESTEST 600 of ASHRAE Standard 140: a single 48 m² zone with lightweight walls and 12 m² of south-facing windows, under the Denver weather. Cooling switches on above 27 °C.</p>
+    <p>A predictive controller plans the cooling hours to days ahead. It needs a model that forecasts both the indoor temperature and the cooling load.</p>
+    <p class="note">Hourly simulation outputs. The indoor value is the operative temperature, the mean of the air and surface temperatures, so it can stay above 27 °C while the thermostat holds the air at 27 °C. Without cooling, the room passes 55 °C on six days of this week.</p>
+  </div>
+  <div>
+    <div class="seg" role="group" aria-label="Operation of the building">
+      <button type="button" id="mTh" aria-pressed="true">With cooling</button>
+      <button type="button" id="mFf" aria-pressed="false">Without cooling (free float)</button>
+    </div>
+    <div class="pics two">
+      <div class="card"><svg id="room" viewBox="0 0 400 260" role="img" aria-label="BESTEST 600 room in section over one week of September, with the sun, the indoor temperature and the cooling unit"></svg></div>
+      <div class="card"><svg id="week" viewBox="0 0 400 260" role="img" aria-label="Indoor and outdoor temperature and cooling load over the week, drawn hour by hour"></svg></div>
+    </div>
+  </div>
+</section>
+
+<section class="scene wide">
+  <div class="txt">
+    <span class="tag">Scene 2 · schematic</span>
+    <h2>The network learns how the building changes, hour by hour</h2>
+    <p>PINODE, a physics-informed neural ordinary differential equation, does not output the temperature directly. A neural network learns the rate of change of a small internal state, and an integrator advances that state one hour at a time.</p>
+    <p>A temporal encoder reads the weather and calendar inputs of the whole 48-hour window as a sequence. After the start, every step uses the model’s own prediction; longer forecasts chain 48-hour windows up to seven days.</p>
+    <p>Phase I learns the building without cooling, with the heat balance of the zone in the training loss. Phase II predicts the cooling load as the probability that cooling is on times the cooling power.</p>
+    <p class="note">Schematic drawing: the forecast curve is illustrative.</p>
+  </div>
+  <div class="card"><svg id="net" viewBox="0 0 800 380" role="img" aria-label="Weather window, temporal encoder, neural network and integrator, with the prediction fed back every hour and a forecast built from chained 48-hour windows"></svg></div>
+</section>
+
+<section class="scene" id="s3">
+  <div>
+    <span class="tag">Scene 3 · protocol</span>
+    <h2>Twelve models, one protocol</h2>
+    <p>Three baselines and nine physics-informed architectures, from networks with physics in the loss to PINODE. All use the same training months, test hours, weather and calendar inputs, physical parameters and random seeds; PINODE also uses the training months simulated without cooling.</p>
+    <p>Each forecast starts from the measured state and then runs on the model’s own predictions: no measurement is re-inserted, as in a controller that plans days ahead.</p>
+  </div>
+  <div class="card">
+    <div class="fam">
+      <b>Baselines</b><div class="chips"><span class="chip" style="--c:#D9D9D9">Persistence</span><span class="chip" style="--c:#D9D9D9">Physics-Only</span><span class="chip" style="--c:#D9D9D9">Ridge</span></div>
+      <b>Loss-level</b><div class="chips"><span class="chip" style="--c:#C9A8D6">TS-PINN</span><span class="chip" style="--c:#C9A8D6">SE-PINN</span></div>
+      <b>Structure-level</b><div class="chips"><span class="chip" style="--c:#86CDB9">PI-K-SSM</span><span class="chip" style="--c:#86CDB9">NP-SSM</span><span class="chip" style="--c:#86CDB9">RC-PIML</span></div>
+      <b>Probabilistic</b><div class="chips"><span class="chip" style="--c:#A9C8E8">PI-GP</span></div>
+      <b>Hybrid</b><div class="chips"><span class="chip" style="--c:#EDD98A">R-PINN</span><span class="chip" style="--c:#EDD98A">R-RC</span></div>
+      <b>Continuous-time</b><div class="chips"><span class="chip pin" style="--c:#E07B53">PINODE</span></div>
+    </div>
+    <div class="tl"><div class="tr">train: June – August</div><div class="te">test: September</div></div>
+    <div class="hz" aria-label="Forecast lengths: 1 hour, 24 hours, 72 hours, 168 hours"><i></i><u style="left:0">1 h</u><u style="left:14.3%">24 h</u><u style="left:42.9%">72 h</u><u style="left:100%">168 h (7 days)</u></div>
+  </div>
+</section>
+
+<section class="scene" id="s4">
+  <div>
+    <span class="tag real">Scene 4 · results</span>
+    <h2>The best model at one hour is not the best over a week</h2>
+    <div class="bigrow"><span class="big" id="bigN">−40%</span><small id="bigT">seven-day cooling-load error of PINODE against the best of the other eleven models</small></div>
+    <p>At one hour, the most accurate models are classical ones, which read the temperature measured one hour earlier. Over 24 to 168 hours the order reverses: PINODE has the lowest error on the cooling load and on the temperature without cooling, and is on a par with the best models on the temperature with cooling.</p>
+    <p class="note">Root mean square error over September, mean of the random seeds (Tables 3–5 of the article). Tap a grey line to see its name.</p>
+  </div>
+  <div class="card">
+    <div class="seg" role="group" aria-label="Target">
+      <button type="button" data-t="load" aria-pressed="true">Cooling load</button>
+      <button type="button" data-t="ff" aria-pressed="false">Temperature without cooling</button>
+      <button type="button" data-t="th" aria-pressed="false">Temperature with cooling</button>
+    </div>
+    <svg id="res" viewBox="0 0 400 270" role="img" aria-label="Forecast error of the twelve models at 1, 24, 72 and 168 hours"></svg>
+    <div class="key"><span style="--c:var(--pin)">PINODE</span><span style="--c:var(--best)" id="bestKey">R-PINN, best other model</span><span style="--c:var(--grey)">other models</span></div>
+    <p class="note" id="hov" style="margin:8px 0 0;min-height:1.5em"></p><p class="note" id="off" style="margin:0"></p>
+  </div>
+</section>
+
+<section class="scene" id="s5">
+  <div>
+    <span class="tag real">Scene 5 · controlled experiments</span>
+    <h2>Where the gain comes from</h2>
+    <p>Data-only “twins” of PINODE, with the same size and the same 48-hour window but no physics, reach a similar cooling-load error. The gain on the load comes from reading the weather of the whole window as a sequence.</p>
+    <p>On the temperature without cooling, the neural ODE structure helps: compared with a recurrent twin of the same size, it lowers the error, significantly at one and three days ahead. The physics loss terms change this error by only 0.03 °C.</p>
+    <p class="note">Seven-day forecasts, root mean square error over September (Table 8 of the article).</p>
+  </div>
+  <div class="card">
+    <div class="bars">
+      <h3>Cooling load, kW</h3>
+      <span class="lab"><b>PINODE</b></span><span class="tr2"><i style="--c:var(--pin);--w:55.3%"></i></span><em>0.387</em>
+      <span class="lab">Twin, data with cooling only</span><span class="tr2"><i style="--c:var(--twin);--w:54.1%"></i></span><em>0.379</em>
+      <span class="lab">Twin, extra data without cooling</span><span class="tr2"><i style="--c:var(--twin);--w:56.1%"></i></span><em>0.393</em>
+      <span class="lab">Twin, two-phase coupling</span><span class="tr2"><i style="--c:var(--twin);--w:55.6%"></i></span><em>0.389</em>
+      <span class="lab">Best classical model (R-PINN)</span><span class="tr2"><i style="--c:var(--best);--w:91.9%"></i></span><em>0.643</em>
+      <h3>Temperature without cooling, °C</h3>
+      <span class="lab"><b>PINODE</b></span><span class="tr2"><i style="--c:var(--pin);--w:79.0%"></i></span><em>2.37</em>
+      <span class="lab">PINODE without physics loss</span><span class="tr2"><i style="--c:var(--pin2);--w:80.0%"></i></span><em>2.40</em>
+      <span class="lab">Twin, extra data without cooling</span><span class="tr2"><i style="--c:var(--twin);--w:91.7%"></i></span><em>2.75</em>
+      <span class="lab">Twin, two-phase coupling</span><span class="tr2"><i style="--c:var(--twin);--w:96.0%"></i></span><em>2.88</em>
+      <span class="lab">Best classical model (RC-PIML)</span><span class="tr2"><i style="--c:var(--best);--w:91.0%"></i></span><em>2.73</em>
+    </div>
+  </div>
+</section>
+</div></main>
+
+<footer class="band end"><div class="wrap">
+  <h2>Select models for predictive control on multi-step forecasts, not on one-hour accuracy.</h2>
+  <p>Results for one lightweight building, one climate file and one test month. Next: training data with varied control actions and tests in closed loop.</p>
+  <p class="cite">S. Semeraro, F. Vecchi, R. Stasi, U. Berardi, Benchmarking Physics-Informed Machine Learning Architectures for Cooling Load and Operative Temperature Prediction in Building Predictive Control, <i>Applied Thermal Engineering</i> (2026) 134279. doi:10.1016/j.applthermaleng.2026.134279</p>
+  <div class="row">
+    <a class="btn" href="https://doi.org/10.1016/j.applthermaleng.2026.134279">Read the article</a>
+  </div>
+  <p class="who">Department of Architecture, Construction and Design (ArCoD), Polytechnic of Bari · Department of Experimental Medicine, University of Salento</p>
+</div></footer>
+
+<script>
+{
+const W = {"To":[14.7,13.8,12.9,12.1,10.4,9.8,12.3,15.5,18.0,20.8,22.8,24.9,27.1,27.8,28.7,29.1,29.2,27.5,22.9,19.6,18.3,17.8,17.8,17.2,16.7,15.7,14.6,14.4,13.8,13.6,15.8,18.5,21.0,24.2,27.2,29.6,31.2,32.0,31.3,31.2,30.1,28.3,25.5,22.0,19.3,18.6,18.9,17.9,16.9,18.6,17.1,15.0,15.6,15.5,17.3,21.2,24.4,27.2,29.6,31.9,32.8,33.4,33.3,31.5,30.2,28.4,25.3,20.6,18.3,17.0,17.1,16.8,19.4,20.7,18.7,17.8,17.8,17.2,18.6,21.6,24.7,27.1,28.7,29.8,30.4,30.2,30.6,31.1,30.8,29.0,26.2,24.4,23.9,23.9,23.9,22.6,20.4,19.8,18.7,17.4,16.6,16.1,17.1,20.7,25.1,27.6,29.3,30.4,30.2,30.4,30.9,31.4,30.4,28.1,25.9,22.7,19.8,19.9,19.3,19.6,18.6,16.6,16.7,16.6,16.7,16.3,15.6,16.9,18.4,20.5,22.0,21.9,22.0,23.5,24.8,25.0,24.6,23.5,21.8,19.8,18.6,17.4,15.1,13.9,14.5,14.6,14.8,13.7,13.7,14.1,15.2,18.0,21.0,23.5,25.7,28.0,29.9,30.9,31.4,31.7,31.1,29.0,25.2,23.3,23.0,21.2,20.0,19.6],"G":[0,0,0,0,0,144,641,834,929,976,1021,1044,1036,999,984,926,813,559,54,0,0,0,0,0,0,0,0,0,0,146,644,796,953,944,945,1005,1027,1030,895,585,545,403,40,0,0,0,0,0,0,0,0,0,0,116,661,846,906,941,985,1000,900,982,832,705,641,488,48,0,0,0,0,0,0,0,0,0,0,112,648,857,926,1000,1019,1001,989,1008,970,904,747,528,52,0,0,0,0,0,0,0,0,0,0,77,397,405,796,919,1011,974,848,494,557,264,586,350,33,0,0,0,0,0,0,0,0,0,0,82,440,438,491,428,378,312,928,785,350,414,508,70,1,0,0,0,0,0,0,0,0,0,0,101,598,835,882,995,970,995,981,1015,988,918,740,483,31,0,0,0,0,0],"T":[21.43,20.41,19.75,19.42,19.17,19.0,19.31,20.32,23.52,28.16,30.53,31.77,32.23,32.08,31.58,30.8,29.81,28.91,28.01,27.18,26.09,24.94,24.01,23.12,22.23,21.4,20.51,19.85,19.58,19.44,19.73,21.36,25.25,29.0,30.82,31.86,32.34,32.41,31.95,31.02,29.94,28.97,28.14,27.44,26.67,25.59,24.75,23.93,23.0,22.38,21.93,21.0,20.31,19.87,20.14,22.03,25.77,29.12,30.98,32.04,32.41,32.46,31.95,30.97,29.92,28.95,28.11,27.37,26.36,25.18,24.09,23.22,22.6,22.58,22.22,21.66,21.21,20.82,21.11,23.06,26.73,29.48,31.05,31.97,32.31,32.33,31.98,31.24,30.17,29.15,28.24,27.58,27.19,26.96,26.72,26.28,25.5,24.71,24.06,23.22,22.41,21.68,21.77,23.07,26.47,29.49,31.15,32.06,32.34,31.44,30.94,29.96,29.41,28.75,28.03,27.42,26.72,25.77,25.03,24.24,23.48,22.5,21.67,21.07,20.53,20.13,20.28,21.54,23.98,26.8,28.26,28.46,30.26,31.08,30.17,29.5,29.1,28.26,27.5,26.86,25.85,24.84,23.67,22.38,21.33,20.53,19.92,19.66,19.47,19.41,19.74,21.24,24.97,28.89,30.8,31.89,32.34,32.36,31.95,31.23,30.17,29.13,28.2,27.49,27.1,26.62,25.81,25.08],"F":[24.64,23.16,21.75,20.42,19.07,17.81,17.68,19.27,22.79,28.52,35.54,42.7,48.91,53.22,55.51,55.76,54.07,51.31,47.62,43.48,39.79,36.56,33.89,31.54,29.4,27.51,25.73,24.16,22.77,21.58,21.42,23.04,26.73,32.32,38.92,45.61,51.64,56.43,59.06,59.1,56.91,53.53,49.71,45.64,41.8,38.4,35.61,33.15,30.85,29.04,27.59,25.85,24.45,23.3,23.02,24.51,27.93,33.39,40.19,47.09,52.92,57.51,59.93,59.53,57.22,53.82,49.84,45.69,41.64,38.17,35.09,32.56,30.53,29.3,27.93,26.55,25.38,24.37,24.15,25.64,29.17,34.64,41.05,47.51,52.99,57.32,59.96,60.45,58.65,55.38,51.32,47.34,43.91,41.05,38.69,36.5,34.21,32.12,30.37,28.61,27.02,25.62,25.14,25.94,29.06,34.73,41.44,48.0,53.46,55.26,55.9,54.58,52.71,50.22,47.0,43.55,40.16,37.18,34.71,32.53,30.6,28.57,26.85,25.47,24.29,23.35,23.03,23.9,25.99,28.6,31.09,32.25,37.15,42.63,43.84,43.52,43.15,41.16,38.45,35.91,33.52,31.38,29.26,27.15,25.38,23.98,22.78,21.71,20.67,19.95,20.04,21.76,25.44,31.16,37.98,44.9,50.98,55.7,58.47,59.17,57.59,54.49,50.5,46.43,43.01,39.98,37.15,34.69],"Q":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.688,2.679,4.116,4.732,4.608,4.055,3.201,2.195,1.355,0.592,0.065,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.01,1.245,3.065,4.301,4.934,5.042,4.494,3.456,2.334,1.412,0.719,0.203,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.045,1.41,3.278,4.543,5.013,5.108,4.522,3.414,2.312,1.403,0.688,0.153,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.191,1.733,3.37,4.454,4.896,4.93,4.515,3.689,2.572,1.582,0.799,0.324,0.101,0.014,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.157,1.731,3.477,4.557,4.903,3.896,3.328,2.367,1.807,1.217,0.636,0.198,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.069,0.646,0.826,2.42,3.359,2.478,1.804,1.448,0.772,0.233,0.006,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.17,3.044,4.325,4.922,4.987,4.52,3.696,2.581,1.569,0.759,0.254,0.048,0.0,0.0,0.0],"H":[0.0,0.005,0.163,0.342,0.523,0.643,0.408,0.034,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.081,0.219,0.295,0.119,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.055,0.016,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.001,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.047,0.179,0.273,0.296,0.123,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]};                                  // one week of EnergyPlus outputs, written by build_page.py
+const N = W.To.length;                                    // 168 hours
+const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let running = !reduce, t0 = performance.now(), tPause = 0, last = performance.now();
+const btn = document.getElementById("play");
+btn.textContent = running ? "Pause" : "Play";
+btn.addEventListener("click", () => {
+  running = !running;
+  if (running) t0 = performance.now() - tPause;
+  btn.textContent = running ? "Pause" : "Play";
+  btn.setAttribute("aria-pressed", String(!running));
+});
+const lerp = (a, b, k) => a + (b - a) * k;
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+const mix = (c1, c2, k) => { const a = hex(c1), b = hex(c2); return "rgb(" + a.map((v, i) => Math.round(lerp(v, b[i], k))).join(",") + ")"; };
+const at = (arr, x) => { const i = Math.floor(x) % N, j = (i + 1) % N; return lerp(arr[i], arr[j], x - Math.floor(x)); };
+const MONTH = "September";
+
+/* ---------- scene 1: the room and the week, both driven by the same clock ---------- */
+let mode = "th";                                          // "th" with cooling, "ff" free float
+const mTh = document.getElementById("mTh"), mFf = document.getElementById("mFf");
+function setMode(m) { mode = m; mTh.setAttribute("aria-pressed", String(m === "th")); mFf.setAttribute("aria-pressed", String(m === "ff")); }
+mTh.addEventListener("click", () => setMode("th"));
+mFf.addEventListener("click", () => setMode("ff"));
+
+const STOPS = [[16, "#CFE3F5"], [24, "#F4F1EA"], [30, "#F6C9A8"], [45, "#EE8F6A"], [62, "#C9452F"]];
+function tempColour(t) {
+  if (t <= STOPS[0][0]) return STOPS[0][1];
+  for (let k = 1; k < STOPS.length; k++) if (t <= STOPS[k][0]) return mix(STOPS[k - 1][1], STOPS[k][1], (t - STOPS[k - 1][0]) / (STOPS[k][0] - STOPS[k - 1][0]));
+  return STOPS[STOPS.length - 1][1];
+}
+const room = document.getElementById("room");
+let fan = 0;                                              // fan angle, accumulated over frames
+function drawRoom(x, ms, dt) {                            // x: hours since 1 September 01:00
+  const tc = x + 1, hod = tc % 24, day = Math.floor(tc / 24) + 1;
+  const G = Math.max(0, at(W.G, x)), To = at(W.To, x);
+  const T = at(mode === "th" ? W.T : W.F, x);
+  const Q = mode === "th" ? Math.max(0, at(W.Q, x)) : 0, H = mode === "th" ? Math.max(0, at(W.H, x)) : 0;
+  const light = clamp(G / 450, 0, 1);
+  const s = (hod - 6.2) / 12.4, up = s > 0 && s < 1 ? Math.sin(Math.PI * s) : 0;
+  const sx = 22 + 80 * clamp(s, 0, 1), sy = 200 - 150 * up;
+  fan += dt * (Q > 0.05 ? 0.004 + 0.003 * Q : 0);
+  let g = `<rect x="0" y="0" width="400" height="215" fill="${mix("#22324A", "#D7ECFA", light)}"/>`;
+  g += `<rect x="0" y="215" width="400" height="45" fill="${mix("#3B3A33", "#D9C9A3", light)}"/>`;
+  if (up > 0 && G > 2) {
+    g += `<circle cx="${sx}" cy="${sy}" r="${12 + 6 * light}" fill="${"#F2B33D"}" opacity="${0.35 + 0.65 * light}"/>`;
+    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + ms * 0.0004; g += `<line x1="${sx + 21 * Math.cos(a)}" y1="${sy + 21 * Math.sin(a)}" x2="${sx + 27 * Math.cos(a)}" y2="${sy + 27 * Math.sin(a)}" stroke="#F2B33D" stroke-width="3" stroke-linecap="round" opacity="${light}"/>`; }
+  }
+  // building in section: lightweight walls, south window on the left
+  g += `<polygon points="108,82 225,40 342,82" fill="${mix("#59534A", "#BFAE93", light)}" stroke="#4A5058" stroke-width="1.5"/>`;
+  g += `<rect x="118" y="80" width="214" height="135" fill="#BCA98E" stroke="#4A5058" stroke-width="1.5"/>`;
+  g += `<rect x="128" y="90" width="194" height="117" fill="${tempColour(T)}"/>`;
+  g += `<rect x="128" y="205" width="194" height="4" fill="#8F7E66"/>`;
+  if (G > 40 && up > 0) {
+    const e = 0.18 + 1.0 * up, dTop = Math.min(190, 95 / Math.tan(e)), dBot = Math.min(190, 37 / Math.tan(e));
+    g += `<polygon points="128,112 128,168 ${128 + dBot},205 ${128 + dTop},205" fill="#F7D36B" opacity="${0.15 + 0.35 * light}"/>`;
+    g += `<line x1="${sx + 10}" y1="${sy + 8}" x2="122" y2="140" stroke="#F2B33D" stroke-width="2.5" opacity="${light}"/>`;
+  }
+  g += `<rect x="116" y="110" width="14" height="60" fill="#CFE2F2" stroke="#4A5058" stroke-width="1.2"/>`;
+  g += `<rect x="62" y="129" width="48" height="20" rx="10" fill="#ffffff" opacity=".9"/><text x="86" y="143" font-size="11.5" text-anchor="middle" style="fill:#1F2328">south</text>`;
+  // thermometer inside the room
+  const lev = clamp((T - 10) / 55, 0.04, 1);
+  g += `<rect x="219" y="112" width="12" height="70" rx="6" fill="#ffffff" stroke="#4A5058" stroke-width="1.2"/>`;
+  g += `<rect x="222" y="${180 - 66 * lev}" width="6" height="${66 * lev}" fill="#C0392B"/>`;
+  g += `<circle cx="225" cy="186" r="9" fill="#C0392B" stroke="#4A5058" stroke-width="1.2"/>`;
+  g += `<rect x="186" y="${84 + 6}" width="78" height="20" rx="10" fill="#ffffff" opacity=".92"/>`;
+  g += `<text x="225" y="105" font-size="14" font-weight="800" text-anchor="middle" style="fill:#C0392B">${T.toFixed(1)} °C</text>`;
+  // cooling unit outside the east wall, fan speed and air flow follow the load
+  const on = Q > 0.05, unitC = mode === "th" ? "#ffffff" : "#E6E8EB";
+  g += `<rect x="338" y="148" width="48" height="48" rx="5" fill="${unitC}" stroke="#4A5058" stroke-width="1.4"/>`;
+  g += `<circle cx="362" cy="172" r="17" fill="${on ? "#4BA3C7" : "#C9CED4"}" stroke="#4A5058" stroke-width="1"/>`;
+  for (let k = 0; k < 3; k++) { const a = fan + k * 2 * Math.PI / 3; g += `<line x1="362" y1="172" x2="${362 + 14 * Math.cos(a)}" y2="${172 + 14 * Math.sin(a)}" stroke="#1F2328" stroke-width="3" stroke-linecap="round"/>`; }
+  g += `<line x1="332" y1="172" x2="338" y2="172" stroke="#4A5058" stroke-width="3"/>`;
+  if (on) for (let k = 0; k < 6; k++) {
+    const u = (ms * 0.00045 * (0.6 + 0.15 * Q) + k / 6) % 1;
+    g += `<circle cx="${lerp(320, 238, u)}" cy="${160 + 22 * ((k * 37) % 10) / 10}" r="3.2" fill="#2F8FB8" opacity="${(1 - u) * clamp(Q / 3, 0.35, 1)}"/>`;
+  }
+  const lab = mode === "ff" ? "plant off" : on ? `cooling ${Q.toFixed(1)} kW` : H > 0.02 ? `heating ${H.toFixed(1)} kW` : "idle";
+  const labC = mode === "ff" ? "#59606A" : on ? "#1F5E7A" : H > 0.02 ? "#A13325" : "#59606A";
+  g += `<rect x="290" y="226" width="106" height="22" rx="11" fill="#ffffff" opacity=".9"/><text x="343" y="241" font-size="12.5" font-weight="700" text-anchor="middle" style="fill:${labC}">${lab}</text>`;
+  // outdoor temperature and clock
+  g += `<rect x="6" y="226" width="104" height="22" rx="11" fill="#ffffff" opacity=".9"/><text x="58" y="241" font-size="12.5" text-anchor="middle" style="fill:#1F2328">outdoor ${To.toFixed(1)} °C</text>`;
+  const hh = Math.floor(hod), mm = Math.floor((hod % 1) * 6) * 10;
+  g += `<rect x="252" y="8" width="142" height="24" rx="12" fill="#ffffff" opacity=".9"/><text x="323" y="25" font-size="13" font-weight="700" text-anchor="middle" style="fill:#1F2328">${day} ${MONTH} · ${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}</text>`;
+  room.innerHTML = g;
+}
+
+const week = document.getElementById("week");
+const WX = h => 34 + h / (N - 1) * 356;
+function drawWeek(x) {
+  const ff = mode === "ff", tmax = ff ? 65 : 40, ticks = ff ? [0, 20, 40, 60] : [0, 10, 20, 30, 40];
+  const YT = t => 128 - clamp(t, 0, tmax) / tmax * 104, YQ = q => 226 - clamp(q, 0, 6) / 6 * 54;
+  const n = Math.min(N - 1, Math.floor(x)), arrT = ff ? W.F : W.T;
+  let g = `<text x="34" y="14" font-size="12" style="fill:var(--mut)">temperature, °C</text>`;
+  ticks.forEach(v => g += `<line x1="34" x2="390" y1="${YT(v)}" y2="${YT(v)}" stroke="var(--line)"/><text x="29" y="${YT(v) + 4}" font-size="11" text-anchor="end" style="fill:var(--mut)">${v}</text>`);
+  const line = (arr, f) => arr.slice(0, n + 1).map((v, i) => (i ? "L" : "M") + WX(i).toFixed(1) + "," + f(v).toFixed(1)).join(" ");
+  const all = (arr, f) => arr.map((v, i) => (i ? "L" : "M") + WX(i).toFixed(1) + "," + f(v).toFixed(1)).join(" ");
+  g += `<path d="${all(arrT, YT)}" fill="none" stroke="var(--pin)" stroke-width="1.2" opacity=".18"/>`;
+  if (!ff) g += `<path d="${all(W.Q, YQ)}" fill="none" stroke="var(--cool)" stroke-width="1.2" opacity=".22"/>`;
+  g += `<path d="${line(W.To, YT)}" fill="none" stroke="var(--mut)" stroke-width="1.6" stroke-dasharray="4 3"/>`;
+  g += `<path d="${line(arrT, YT)}" fill="none" stroke="var(--pin)" stroke-width="2.4" stroke-linejoin="round"/>`;
+  g += `<circle cx="${WX(n)}" cy="${YT(arrT[n])}" r="4.5" fill="var(--pin)"/>`;
+  g += `<text x="388" y="14" font-size="12" text-anchor="end"><tspan style="fill:var(--pin)" font-weight="700">indoor</tspan><tspan style="fill:var(--mut)"> · outdoor (dashed)</tspan></text>`;
+  g += `<text x="34" y="160" font-size="12" style="fill:var(--mut)">cooling load, kW</text>`;
+  [0, 3, 6].forEach(v => g += `<line x1="34" x2="390" y1="${YQ(v)}" y2="${YQ(v)}" stroke="var(--line)"/><text x="29" y="${YQ(v) + 4}" font-size="11" text-anchor="end" style="fill:var(--mut)">${v}</text>`);
+  if (ff) g += `<text x="212" y="205" font-size="13" text-anchor="middle" style="fill:var(--mut)">no cooling: free float</text>`;
+  else {
+    const pts = W.Q.slice(0, n + 1).map((v, i) => WX(i).toFixed(1) + "," + YQ(v).toFixed(1)).join(" L");
+    g += `<path d="M${WX(0)},${YQ(0)} L${pts} L${WX(n)},${YQ(0)} Z" fill="var(--cool)" opacity=".28"/>`;
+    g += `<path d="M${pts}" fill="none" stroke="var(--cool)" stroke-width="1.8"/>`;
+  }
+  g += `<line x1="${WX(x)}" x2="${WX(x)}" y1="20" y2="228" stroke="var(--ink)" stroke-width="1" opacity=".35"/>`;
+  for (let d = 0; d < 7; d++) g += `<text x="${WX(24 * d + 11)}" y="246" font-size="11" text-anchor="middle" style="fill:var(--mut)">${d + 1} Sep</text>`;
+  week.innerHTML = g;
+}
+
+/* ---------- scene 2: where the network acts (schematic); wide layout on laptops, tall layout on phones ---------- */
+const net = document.getElementById("net");
+const LAY = {
+  h: { vb: [800, 380], W: [10, 20, 170, 130], E: [206, 20, 166, 130], N: [398, 20, 164, 130], I: [588, 20, 202, 130],
+       ar: [[182, 85, 204, 85], [374, 85, 396, 85], [564, 85, 586, 85]],
+       fb: [[689, 152], [689, 176], [480, 176], [480, 152]], fbT: [585, 194],
+       F: [14, 228, 24, 450, 262, 350], P1: [472, 212, 318, 74], P2: [472, 296, 318, 74] },
+  v: { vb: [400, 880], W: [10, 10, 330, 120], E: [10, 150, 330, 100], N: [10, 270, 330, 130], I: [10, 420, 330, 100],
+       ar: [[175, 132, 175, 148], [175, 252, 175, 268], [175, 402, 175, 418]],
+       fb: [[342, 470], [374, 470], [374, 335], [342, 335]], fbT: [175, 542],
+       F: [10, 576, 20, 380, 606, 700], P1: [10, 726, 380, 70], P2: [10, 806, 380, 70] },
+  // video only: the pipeline (ga) and the forecast with the two phases (gb), each large enough for a phone screen
+  ga: { vb: [500, 430], W: [10, 10, 230, 140], E: [260, 10, 230, 140], N: [260, 200, 230, 150], I: [10, 200, 230, 150],
+        ar: [[242, 80, 258, 80], [375, 152, 375, 198], [258, 275, 242, 275]],
+        fb: [[125, 352], [125, 388], [375, 388], [375, 352]], fbT: [250, 416],
+        F: [-900, -900, -900, -800, -900, -800], P1: [-900, -900, 100, 100], P2: [-900, -900, 100, 100] },
+  gb: { vb: [500, 360], W: [-900, -900, 100, 100], E: [-900, -900, 100, 100], N: [-900, -900, 100, 100], I: [-900, -900, 100, 100], ar: [],
+        fb: [[-900, -900], [-800, -900]], fbT: [-900, -900],
+        F: [10, 22, 20, 490, 56, 170], P1: [10, 206, 480, 70], P2: [10, 284, 480, 70] }
+};
+const panel = ([x, y, w, h], title, stroke = "var(--line)", dash = "") => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="var(--bg)" stroke="${stroke}" stroke-width="1.6" ${dash ? `stroke-dasharray="${dash}"` : ""}/>` + (title ? `<text x="${x + w / 2}" y="${y + 24}" font-size="15" font-weight="800" text-anchor="middle">${title}</text>` : "");
+function arrowG(x1, y1, x2, y2, c = "var(--mut)") {
+  const a = Math.atan2(y2 - y1, x2 - x1), bx = x2 - 9 * Math.cos(a), by = y2 - 9 * Math.sin(a), px = 6 * Math.sin(a), py = -6 * Math.cos(a);
+  return `<line x1="${x1}" y1="${y1}" x2="${bx}" y2="${by}" stroke="${c}" stroke-width="2"/><path d="M${bx + px},${by + py} L${x2},${y2} L${bx - px},${by - py} Z" fill="${c}"/>`;
+}
+const sub = (base, s, size = 9) => `${base}<tspan font-size="${size}" dy="3">${s}</tspan><tspan dy="-3">​</tspan>`;
+function curve(h) { return 0.5 + 0.36 * Math.sin(2 * Math.PI * (h - 9) / 24) * (0.85 + 0.15 * Math.sin(h / 23)) + 0.04 * Math.sin(h / 9); }
+function drawNet(ms, fhForced, layForced) {
+  const nw = net.getBoundingClientRect().width, lay = layForced || (nw > 0 && nw < 560 ? "v" : "h"), L = LAY[lay];
+  if (net.dataset.lay !== lay) { net.setAttribute("viewBox", `0 0 ${L.vb[0]} ${L.vb[1]}`); net.dataset.lay = lay; }
+  const p = (ms % 1400) / 1400;                          // one hourly step every 1.4 s
+  const k = Math.floor(ms / 1400) % 48;                  // current hour of the 48-h window
+  const fh = fhForced ?? (ms % 21000) / 21000 * 168;     // forecast drawn over 21 s (the video sets it directly)
+  let g = "";
+  // weather window: real outdoor temperature and sun of 1-2 September
+  { const [x, y, w, h] = L.W; g += panel(L.W, "Weather, 48 h");
+    const x0 = x + 12, x1 = x + w - 12, yb = y + h - 20, hh = h - 62, SX = i => x0 + i / 47 * (x1 - x0);
+    let sol = `M${SX(0)},${yb}`, tout = "";
+    for (let i = 0; i < 48; i++) { sol += ` L${SX(i)},${yb - W.G[i] / 1100 * hh}`; tout += (i ? " L" : "M") + SX(i) + "," + (yb - (W.To[i] - 5) / 30 * hh * 1.15); }
+    g += `<path d="${sol} L${SX(47)},${yb} Z" fill="#F2B33D" opacity=".45"/><path d="${tout}" fill="none" stroke="var(--ink)" stroke-width="1.6"/>`;
+    g += `<line x1="${SX(k)}" x2="${SX(k)}" y1="${y + 34}" y2="${yb + 2}" stroke="var(--pin)" stroke-width="2"/>`;
+    g += `<text x="${x + w / 2}" y="${y + h - 5}" font-size="11.5" text-anchor="middle" style="fill:var(--mut)">sun · outdoor temperature</text>`; }
+  L.ar.forEach(a => g += arrowG(...a));
+  // temporal encoder: causal convolution, cells light up to the current hour
+  { const [x, y, w, h] = L.E; g += panel(L.E, "Temporal encoder");
+    const cx0 = x + w / 2 - 62;
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 8; c++) {
+      const lit = c <= Math.floor(k / 6);
+      g += `<rect x="${cx0 + c * 16}" y="${y + 34 + r * 18}" width="12" height="14" rx="3" fill="${lit ? "var(--pin)" : "var(--line)"}" opacity="${lit ? 0.35 + 0.2 * r : 1}"/>`;
+    }
+    g += `<text x="${x + w / 2}" y="${y + h - 6}" font-size="12" text-anchor="middle" style="fill:var(--mut)">whole window as a sequence</text>`; }
+  // neural network f_theta: a wave of activity crosses the layers at every step
+  { const [x, y, w, h] = L.N; g += panel(L.N, "");
+    g += `<text x="${x + w / 2}" y="${y + 24}" font-size="15" font-weight="800" text-anchor="middle">Neural network f<tspan font-size="11" dy="3">θ</tspan></text>`;
+    const cx = x + w / 2, cy = (y + 34 + y + h - 22) / 2, layers = [3, 4, 2], X = l => cx + (l - 1) * 58;
+    const Yn = (n, j) => cy + (j - (n - 1) / 2) * 20;
+    for (let l = 0; l < 2; l++) for (let a = 0; a < layers[l]; a++) for (let b = 0; b < layers[l + 1]; b++) g += `<line x1="${X(l)}" y1="${Yn(layers[l], a)}" x2="${X(l + 1)}" y2="${Yn(layers[l + 1], b)}" stroke="var(--line)" stroke-width="1"/>`;
+    layers.forEach((n, l) => { const act = clamp(1 - Math.abs(p * 3.4 - l - 0.3) * 1.6, 0, 1); for (let j = 0; j < n; j++) g += `<circle cx="${X(l)}" cy="${Yn(n, j)}" r="7.5" fill="${mix("#E8EAED", "#C0392B", act)}" stroke="var(--ink)" stroke-width="1"/>`; });
+    g += `<text x="${cx}" y="${y + h - 6}" font-size="12" text-anchor="middle" style="fill:var(--mut)">rate of change of the state</text>`; }
+  // integrator
+  { const [x, y, w, h] = L.I, cx = x + w / 2, r = h - 24; g += panel(L.I, "Integrator, Δt = 1 h");
+    g += `<text x="${cx}" y="${y + 24 + r * 0.36}" font-size="14" text-anchor="middle">z(t+1) = z(t) + Δt · f<tspan font-size="10" dy="3">θ</tspan><tspan dy="-3">(z, e)</tspan></text>`;
+    g += `<text x="${cx}" y="${y + 24 + r * 0.62}" font-size="12" text-anchor="middle" style="fill:var(--mut)">z: two-component state</text>`;
+    g += `<text x="${cx}" y="${y + 24 + r * 0.84}" font-size="12" text-anchor="middle" style="fill:var(--mut)">temperature read from z</text>`; }
+  // feedback: the prediction becomes the next starting point
+  { const P = L.fb, segs = P.slice(1).map((q, i) => Math.hypot(q[0] - P[i][0], q[1] - P[i][1])), tot = segs.reduce((a, b) => a + b, 0);
+    g += `<path d="M${P.map(q => q.join(",")).join(" L")}" fill="none" stroke="var(--pin)" stroke-width="2.2"/>`;
+    const e = P[P.length - 1], f = P[P.length - 2]; g += arrowG(f[0], f[1], e[0], e[1], "var(--pin)").replace(/<line[^>]*\/>/, "");
+    let u = ((p + 0.55) % 1) * tot, i = 0; while (i < segs.length - 1 && u > segs[i]) { u -= segs[i]; i++; }
+    const kk = u / segs[i]; g += `<circle cx="${lerp(P[i][0], P[i + 1][0], kk)}" cy="${lerp(P[i][1], P[i + 1][1], kk)}" r="5" fill="var(--pin)"/>`;
+    g += `<text x="${L.fbT[0]}" y="${L.fbT[1]}" font-size="12.5" text-anchor="middle" style="fill:var(--pin)" font-weight="700">its own prediction, fed back every hour</text>`; }
+  // forecast built by chained 48-h windows (illustrative curve)
+  { const [tx, ty, x0, x1, y0, y1] = L.F, FX = h => x0 + h / 168 * (x1 - x0), FY = v => y1 - v * (y1 - y0);
+    g += `<text x="${tx}" y="${ty}" font-size="14" font-weight="800">Seven-day forecast: 48-h windows chained</text>`;
+    [48, 96, 144].forEach(b => g += `<line x1="${FX(b)}" x2="${FX(b)}" y1="${y0 - 6}" y2="${y1 + 2}" stroke="var(--line)" stroke-dasharray="4 3"/>`);
+    [0, 48, 96, 144, 168].forEach(b => g += `<text x="${FX(b)}" y="${y1 + 18}" font-size="11" text-anchor="${b === 168 ? "end" : b === 0 ? "start" : "middle"}" style="fill:var(--mut)">${b} h</text>`);
+    let path = "";
+    for (let h = 0; h <= fh; h += 1) path += (h ? " L" : "M") + FX(h).toFixed(1) + "," + FY(curve(h)).toFixed(1);
+    g += `<path d="${path}" fill="none" stroke="var(--pin)" stroke-width="2.2"/>`;
+    for (let h = 0; h <= fh; h += 6) g += `<circle cx="${FX(h)}" cy="${FY(curve(h))}" r="2" fill="var(--pin)"/>`;
+    g += `<circle cx="${FX(fh)}" cy="${FY(curve(fh))}" r="5" fill="var(--pin)"/>`;
+    const nb = [48, 96, 144].find(b => fh >= b && fh < b + 14);
+    if (nb) g += `<text x="${nb === 48 ? FX(nb) + 4 : FX(nb) - 4}" y="${ty + 18}" font-size="11.5" text-anchor="${nb === 48 ? "start" : "end"}" style="fill:var(--pin)">new window starts from the last prediction</text>`; }
+  // physics in the Phase-I loss and the Phase-II cooling head
+  { const [x, y, w, h] = L.P1; g += panel(L.P1, "", "var(--mut)", "5 4");
+    g += `<text x="${x + 14}" y="${y + 22}" font-size="13.5" font-weight="800">Phase I · heat balance in the loss</text>`;
+    g += `<text x="${x + 14}" y="${y + 44}" font-size="13">C·dT/dt = H·(${sub("T", "out")} − T) + ${sub("A", "sol")}·${sub("I", "sol")} + ${sub("Q", "int")}</text>`;
+    g += `<text x="${x + 14}" y="${y + 64}" font-size="12" style="fill:var(--mut)">identified: C = 4.2 MJ/K, H = 203 W/K, ${sub("A", "sol")} = 5.2 m²</text>`; }
+  { const [x, y, w, h] = L.P2; g += panel(L.P2, "", "var(--cool)");
+    g += `<text x="${x + 14}" y="${y + 22}" font-size="13.5" font-weight="800">Phase II · cooling load</text>`;
+    g += `<text x="${x + 14}" y="${y + 44}" font-size="13">${sub("Q", "cool")} = P(cooling on) × cooling power</text>`;
+    g += `<text x="${x + 14}" y="${y + 64}" font-size="12" style="fill:var(--mut)">reads the Phase-I trajectory without cooling</text>`;
+    const on = Math.sin(ms / 900) > -0.2;
+    g += `<circle cx="${x + w - 22}" cy="${y + 22}" r="9" fill="${on ? "#4BA3C7" : "#C9CED4"}" stroke="var(--ink)" stroke-width="1"/>`; }
+  net.innerHTML = g;
+}
+
+/* ---------- scene 4: error against forecast length (Tables 3-5 of the article) ---------- */
+const MODELS = ["Persistence", "Physics-Only", "Ridge", "TS-PINN", "PI-K-SSM", "SE-PINN", "PI-GP", "NP-SSM", "RC-PIML", "R-PINN", "R-RC", "PINODE"];
+const RES = {
+  load: { unit: "kW", max: 2.0, ticks: [0, 0.5, 1, 1.5, 2], dec: 3, best: "R-PINN", big: "−40%",
+    bigT: "seven-day cooling-load error of PINODE against the best of the other eleven models", off: "",
+    v: [[0.655, 1.930, 1.930, 1.930], [0.836, 1.336, 1.323, 1.320], [0.389, 1.072, 1.057, 1.057], [0.654, 0.859, 0.860, 0.860], [0.710, 0.805, 0.805, 0.805], [0.647, 0.797, 0.797, 0.797], [0.364, 1.560, 1.512, 1.501], [0.670, 0.848, 0.849, 0.849], [0.330, 0.903, 0.906, 0.907], [0.252, 0.643, 0.643, 0.643], [0.341, 1.232, 1.203, 1.204], [0.502, 0.392, 0.383, 0.387]] },
+  ff: { unit: "°C", max: 7, ticks: [0, 2, 4, 6], dec: 2, best: "RC-PIML", big: "−13%",
+    bigT: "seven-day error of PINODE on the temperature without cooling against the best other model",
+    off: "Off the scale over 24–168 h: Persistence, Physics-Only and PI-K-SSM (12–23 °C).",
+    v: [[3.37, 13.76, 14.21, 16.20], [2.94, 12.38, 12.86, 13.00], [1.68, 5.43, 5.49, 5.52], [1.05, 3.75, 3.82, 3.84], [0.78, 18.30, 21.47, 22.52], [1.70, 4.24, 4.31, 4.33], [0.66, 6.18, 6.55, 6.66], [1.43, 4.09, 4.16, 4.19], [0.70, 2.63, 2.70, 2.73], [0.91, 3.31, 3.36, 3.37], [1.17, 5.10, 5.13, 5.14], [3.08, 2.34, 2.30, 2.37]] },
+  th: { unit: "°C", max: 3, ticks: [0, 1, 2, 3], dec: 2, best: "R-PINN", big: "≈",
+    bigT: "on a par with R-PINN on the temperature with cooling (1.07 against 1.10 °C)",
+    off: "Off the scale over 24–168 h: Persistence and PI-K-SSM (4.9–5.9 °C).",
+    v: [[1.40, 5.47, 5.51, 5.94], [1.72, 2.74, 2.77, 2.78], [0.82, 1.54, 1.53, 1.54], [0.52, 1.47, 1.49, 1.50], [0.76, 4.89, 5.00, 5.02], [0.51, 1.34, 1.37, 1.38], [0.36, 1.89, 2.30, 2.22], [0.58, 1.41, 1.48, 1.49], [0.65, 1.29, 1.30, 1.31], [0.50, 1.10, 1.10, 1.10], [0.82, 1.86, 1.70, 1.67], [1.13, 1.07, 1.09, 1.07]] }
+};
+const HZ = ["1 h", "24 h", "72 h", "168 h"], RX = i => 46 + i * 82;
+let target = "load", tRes = -1, hover = null;
+const res = document.getElementById("res"), bigN = document.getElementById("bigN"), bigT = document.getElementById("bigT");
+const off = document.getElementById("off"), bestKey = document.getElementById("bestKey"), hov = document.getElementById("hov");
+document.querySelectorAll("#s4 .seg button").forEach(b => b.addEventListener("click", () => {
+  target = b.dataset.t; hover = null; tRes = tPause;
+  document.querySelectorAll("#s4 .seg button").forEach(o => o.setAttribute("aria-pressed", String(o === b)));
+}));
+res.addEventListener("click", e => { const n = e.target.dataset && e.target.dataset.n; hover = n || null; });
+res.addEventListener("pointerover", e => { const n = e.target.dataset && e.target.dataset.n; if (n) hover = n; });
+function drawRes(prog) {                                  // prog from 0 to 3: segments drawn
+  const R = RES[target], Y = v => 230 - v / R.max * 205;
+  let g = `<defs><clipPath id="clipR"><rect x="0" y="12" width="400" height="230"/></clipPath></defs>`;
+  R.ticks.forEach(v => g += `<line x1="40" x2="298" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="34" y="${Y(v) + 4}" font-size="11" text-anchor="end" style="fill:var(--mut)">${v}</text>`);
+  g += `<text x="40" y="10" font-size="12" style="fill:var(--mut)">error, ${R.unit}</text>`;
+  HZ.forEach((h, i) => g += `<text x="${RX(i)}" y="250" font-size="12" text-anchor="middle" style="fill:var(--mut)">${h}</text>`);
+  g += `<text x="${RX(1.5)}" y="266" font-size="12" text-anchor="middle" style="fill:var(--mut)">forecast length</text>`;
+  const order = MODELS.map((m, i) => i).sort((a, b) => (MODELS[a] === "PINODE") - (MODELS[b] === "PINODE") || (MODELS[a] === R.best) - (MODELS[b] === R.best) || (MODELS[a] === hover) - (MODELS[b] === hover));
+  g += `<g clip-path="url(#clipR)">`;
+  order.forEach(i => {
+    const m = MODELS[i], v = R.v[i], isP = m === "PINODE", isB = m === R.best, isH = m === hover;
+    const c = isP ? "var(--pin)" : isB ? "var(--best)" : isH ? "var(--ink)" : "var(--grey)", w = isP || isB ? 3.2 : isH ? 2.4 : 1.6;
+    let d = `M${RX(0)},${Y(v[0])}`;
+    for (let s = 0; s < 3; s++) { const k = clamp(prog - s, 0, 1); if (k <= 0) break; d += ` L${lerp(RX(s), RX(s + 1), k)},${lerp(Y(v[s]), Y(v[s + 1]), k)}`; }
+    g += `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>`;
+    g += `<path d="${d}" fill="none" stroke="transparent" stroke-width="14" data-n="${m}" style="cursor:pointer"><title>${m}</title></path>`;
+    for (let s = 0; s <= Math.min(3, Math.floor(prog)); s++) g += `<circle cx="${RX(s)}" cy="${Y(v[s])}" r="${isP || isB ? 4 : 2.6}" fill="${c}"/>`;
+  });
+  g += `</g>`;
+  if (prog >= 3) {
+    const iP = MODELS.indexOf("PINODE"), iB = MODELS.indexOf(R.best);
+    let yP = Y(R.v[iP][3]), yB = Y(R.v[iB][3]);
+    if (Math.abs(yP - yB) < 16) { const m = (yP + yB) / 2, sgn = R.v[iP][3] <= R.v[iB][3] ? 1 : -1; yP = m + 8 * sgn; yB = m - 8 * sgn; }
+    g += `<text x="${RX(3) + 9}" y="${yP + 4}" font-size="12.5" font-weight="800" style="fill:var(--pin)">PINODE ${R.v[iP][3].toFixed(R.dec)}</text>`;
+    g += `<text x="${RX(3) + 9}" y="${yB + 4}" font-size="12.5" font-weight="700" style="fill:var(--best)">${R.best} ${R.v[iB][3].toFixed(R.dec)}</text>`;
+  }
+  res.innerHTML = g;
+  const iH = MODELS.indexOf(hover);
+  hov.textContent = iH < 0 ? "" : `Selected: ${hover}, ${R.v[iH].map((v, s) => HZ[s] + " " + v.toFixed(R.dec)).join(" · ")} ${R.unit}`;
+  bigN.textContent = R.big; bigT.textContent = R.bigT; off.textContent = R.off; bestKey.textContent = R.best + ", best other model";
+}
+
+/* ---------- scenes 3-5 start their animation when they scroll into view ---------- */
+const seen = new Set();
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("on"); if (e.target.id === "s4" && !seen.has("s4")) tRes = tPause; seen.add(e.target.id); } }), { threshold: 0.3 });
+["s3", "s4", "s5"].forEach(id => io.observe(document.getElementById(id)));
+if (reduce) ["s3", "s4", "s5"].forEach(id => document.getElementById(id).classList.add("on"));
+
+/* ---------- one loop for all scenes; at rest (paused or reduced motion) everything stays where it is ---------- */
+const DAY = 4200;                                         // ms per simulated day in scene 1
+function frame(now) {
+  const dt = running ? now - last : 0; last = now;
+  if (running) tPause = now - t0;
+  const ms = tPause;
+  const x = reduce ? 13 + 24 * 2 : (ms / DAY * 24) % N;
+  drawRoom(x, ms, dt); drawWeek(x); drawNet(reduce ? 20000 : ms);
+  drawRes(reduce || tRes < 0 && !seen.has("s4") ? (reduce ? 3 : 0) : clamp((ms - tRes) / 900, 0, 3));
+  if (!reduce) requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
